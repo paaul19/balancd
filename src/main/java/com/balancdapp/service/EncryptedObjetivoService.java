@@ -69,14 +69,18 @@ public class EncryptedObjetivoService {
     }
 
     public List<ObjetivoDTO> getObjetivosConProgreso(User user) {
+        return getObjetivosConProgreso(user, YearMonth.now());
+    }
+
+    /** @param mes mes sobre el que se mide el progreso de los objetivos mensuales */
+    public List<ObjetivoDTO> getObjetivosConProgreso(User user, YearMonth mes) {
         return objetivoRepository.findByUserAndActivoTrue(user).stream()
-                .map(this::convertToDTO)
+                .map(o -> convertToDTO(o, mes))
                 .collect(Collectors.toList());
     }
 
-    /** Variación neta de la cuenta en el mes en curso: ingresos - gastos +/- transferencias del mes. */
-    private double ahorradoEsteMes(Objetivo o) {
-        YearMonth ym = YearMonth.now();
+    /** Variación neta de la cuenta en un mes: ingresos - gastos +/- transferencias del mes. */
+    private double ahorradoEnMes(Objetivo o, YearMonth ym) {
         Long cuentaId = o.getCuenta().getId();
         double neto = 0.0;
         for (Movimiento m : movimientoRepository.findByUserAndMesAsignadoAndAnioAsignado(o.getUser(), ym.getMonthValue(), ym.getYear())) {
@@ -95,7 +99,7 @@ public class EncryptedObjetivoService {
         return neto;
     }
 
-    private ObjetivoDTO convertToDTO(Objetivo o) {
+    private ObjetivoDTO convertToDTO(Objetivo o, YearMonth mes) {
         ObjetivoDTO dto = new ObjetivoDTO();
         dto.setId(o.getId());
         dto.setNombre(o.getNombre());
@@ -103,7 +107,7 @@ public class EncryptedObjetivoService {
         dto.setCuentaNombre(o.getCuenta().getNombre());
         double objetivo = getImporteObjetivo(o);
         double saldoActual = o.isMensual()
-                ? ahorradoEsteMes(o)
+                ? ahorradoEnMes(o, mes)
                 : encryptedCuentaService.getCuentasByUser(o.getUser()).stream()
                     .filter(c -> c.getId().equals(o.getCuenta().getId()))
                     .findFirst()

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informes IA · Panel de administración</title>
+    <meta th:if="${enCurso > 0}" http-equiv="refresh" content="8">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <div class="topbar">
+        <span class="topbar-title">balanc*d · Administración</span>
+        <nav class="topbar-nav"><a href="/usuarios">Usuarios</a><a href="/informes" class="activa">Informes IA</a></nav>
+        <form th:action="@{/logout}" method="post" style="margin:0;">
+            <button type="submit" class="topbar-logout" style="background:none;">Cerrar sesión</button>
+        </form>
+    </div>
+
+    <div class="main">
+        <div th:if="${success}" class="message success" th:text="${success}"></div>
+        <div th:if="${error}" class="message error" th:text="${error}"></div>
+
+        <div class="stats">
+            <div class="stat">
+                <span class="stat-label">Gasto este mes</span>
+                <span class="stat-value" th:text="${#numbers.formatDecimal(gastoMes, 1, 'NONE', 3, 'COMMA')} + ' $'"></span>
+                <span class="stat-note" th:text="'Tope: ' + ${#numbers.formatDecimal(limite, 1, 'NONE', 2, 'COMMA')} + ' $ al mes'"></span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Gasto total</span>
+                <span class="stat-value" th:text="${#numbers.formatDecimal(gastoTotal, 1, 'NONE', 3, 'COMMA')} + ' $'"></span>
+                <span class="stat-note">Estimado a partir de los tokens</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Enviados este mes</span>
+                <span class="stat-value" th:text="${enviadosMes}"></span>
+                <span class="stat-note">Automáticos el día 1 a las 8:00</span>
+            </div>
+        </div>
+
+        <h2 class="section-title">Quién lo recibe</h2>
+        <div class="users-table-wrap">
+            <table>
+                <thead><tr><th>Usuario</th><th>Email</th><th>Informe</th><th>Enviar ahora</th></tr></thead>
+                <tbody>
+                    <tr th:each="u : ${usuarios}">
+                        <td th:text="${u.username}"></td>
+                        <td th:text="${u.email}"></td>
+                        <td>
+                            <form th:action="@{'/informes/' + ${u.id} + '/activar'}" method="post">
+                                <button type="submit" class="switch" th:classappend="${u.informeIa} ? 'on'" role="switch" th:attr="aria-checked=${u.informeIa}" th:aria-label="'Informe de ' + ${u.username}"><span></span></button>
+                            </form>
+                        </td>
+                        <td>
+                            <form class="row-actions" th:if="${u.informeIa and u.verified and !u.baneado}" th:action="@{'/informes/' + ${u.id} + '/enviar'}" method="post"
+                                  th:data-username="${u.username}" onsubmit="return confirm('¿Generar y enviar ahora el informe de ' + this.dataset.username + '? Gasta tokens.');">
+                                <button type="submit" name="mes" value="anterior">Mes anterior</button>
+                                <button type="submit" name="mes" value="actual">Mes en curso</button>
+                            </form>
+                            <span class="stat-note" th:if="${!u.verified}">Cuenta sin verificar</span>
+                            <span class="stat-note" th:if="${u.baneado}">Baneado</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title">Historial</h2>
+        <div class="users-table-wrap">
+            <table th:if="${!historial.isEmpty()}">
+                <thead><tr><th>Usuario</th><th>Mes</th><th>Origen</th><th>Estado</th><th>Tokens</th><th>Coste</th><th></th></tr></thead>
+                <tbody>
+                    <tr th:each="i : ${historial}">
+                        <td th:text="${i.usuario}"></td>
+                        <td th:text="${i.mes} + '/' + ${i.anio}"></td>
+                        <td th:text="${i.origen == 'AUTO'} ? 'Automático' : 'Manual'"></td>
+                        <td class="wrap">
+                            <span class="badge" th:classappend="${i.estado == 'ENVIADO'} ? 'ok' : (${i.estado == 'ERROR'} ? 'baneado' : 'no')"
+                                  th:text="${i.estado == 'ENVIADO'} ? 'Enviado' : (${i.estado == 'ERROR'} ? 'Error' : 'En curso')"></span>
+                            <div class="stat-note" th:if="${i.error != null}" th:text="${i.error}"></div>
+                            <div class="stat-note" th:if="${i.cifras_dudosas > 0}" th:text="${i.cifras_dudosas} + ' importe(s) del texto no coinciden con los datos'"></div>
+                        </td>
+                        <td th:text="${i.tokens_entrada} + ' / ' + ${i.tokens_salida}"></td>
+                        <td th:text="${#numbers.formatDecimal(i.coste_usd, 1, 'NONE', 3, 'COMMA')} + ' $'"></td>
+                        <td>
+                            <form class="row-actions" th:if="${i.estado == 'ERROR'}" th:action="@{'/informes/historial/' + ${i.id} + '/reintentar'}" method="post">
+                                <button type="submit">Reintentar</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="empty-state" th:if="${historial.isEmpty()}">Todavía no se ha enviado ningún informe.</div>
+        </div>
+    </div>
+</body>
+</html>

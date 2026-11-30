@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title th:text="${r.asunto}">Informe</title>
+    <style>
+        body { margin: 0; padding: 0; background: #f5f3ef; -webkit-text-size-adjust: 100%; }
+        table { border-collapse: separate; border-spacing: 0; }
+        td, p, a, h1, h2 { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        @media (max-width: 520px) {
+            .tarjeta { padding: 24px 20px !important; }
+            .titular { font-size: 25px !important; }
+            .cifra { font-size: 38px !important; }
+            .col { display: block !important; width: 100% !important; box-sizing: border-box; }
+            .col-donut { text-align: center !important; padding: 0 0 16px !important; }
+        }
+    </style>
+</head>
+<body style="margin:0; padding:0; background:#f5f3ef;">
+<div style="display:none; max-height:0; overflow:hidden; opacity:0;" th:text="${r.titular}"></div>
+<table role="presentation" width="100%" bgcolor="#f5f3ef"><tr><td align="center" style="padding:36px 14px 48px;">
+<table role="presentation" width="100%" style="max-width:580px;">
+
+    <tr><td style="padding:0 6px 26px;">
+        <table role="presentation" width="100%"><tr>
+            <td><img src="https://balancd.es/images/logo-negro.png" alt="balanc*d" height="26" style="display:block; height:26px; width:auto; border:0;"></td>
+            <td align="right" style="font-size:13px; color:#6f6d76;" th:text="${mes + (cerrado ? '' : ' · en curso')}">Noviembre 2026</td>
+        </tr></table>
+    </td></tr>
+
+    <!-- Titular -->
+    <tr><td style="padding:0 6px 26px;">
+        <h1 class="titular" style="margin:0 0 14px; font-size:31px; line-height:1.16; font-weight:800; letter-spacing:-0.03em; color:#17161a;" th:text="${r.titular}"></h1>
+        <p style="margin:0; font-size:16px; line-height:1.6; color:#6f6d76;" th:text="${r.resumen}"></p>
+    </td></tr>
+
+    <!-- Cifra principal -->
+    <tr><td class="tarjeta" bgcolor="#17161a" style="background:#17161a; border-radius:22px; padding:30px 32px;">
+        <p style="margin:0 0 6px; font-size:13px; color:#a4a1aa;">Ahorro del mes</p>
+        <p class="cifra" style="margin:0; font-size:46px; line-height:1.1; font-weight:800; letter-spacing:-0.035em; white-space:nowrap;" th:style="'margin:0; font-size:46px; line-height:1.1; font-weight:800; letter-spacing:-0.035em; white-space:nowrap; color:' + ${ahorroColor}" th:text="${ahorro}"></p>
+        <p th:if="${!tasa.isEmpty()}" style="margin:6px 0 0; font-size:14px; color:#a4a1aa;" th:text="${tasa}"></p>
+        <table role="presentation" width="100%" style="margin-top:24px;"><tr>
+            <td th:each="c : ${cifras}" width="50%" valign="top" style="border-top:1px solid #34323a; padding-top:16px;">
+                <p style="margin:0 0 3px; font-size:13px; color:#a4a1aa;" th:text="${c.etiqueta}"></p>
+                <p style="margin:0; font-size:20px; font-weight:700; letter-spacing:-0.02em; color:#ffffff; white-space:nowrap;" th:text="${c.valor}"></p>
+                <p th:if="${!c.delta.isEmpty()}" style="margin:3px 0 0; font-size:12px; color:#a4a1aa;" th:text="${c.delta}"></p>
+            </td>
+        </tr></table>
+    </td></tr>
+
+    <!-- Hallazgos -->
+    <th:block th:each="b : ${bloques}">
+    <tr><td height="14" style="font-size:0; line-height:14px;">&nbsp;</td></tr>
+    <tr><td class="tarjeta" bgcolor="#ffffff" style="background:#ffffff; border:1px solid #e8e5df; border-radius:22px; padding:28px 32px;">
+        <table role="presentation"><tr>
+            <td valign="top" style="padding:8px 11px 0 0;"><div th:style="'width:8px; height:8px; border-radius:8px; font-size:0; background:' + ${b.color}">&nbsp;</div></td>
+            <td><h2 style="margin:0; font-size:18px; line-height:1.35; font-weight:700; letter-spacing:-0.015em; color:#17161a;" th:text="${b.titulo}"></h2></td>
+        </tr></table>
+        <p style="margin:10px 0 0; font-size:15px; line-height:1.62; color:#55535c;" th:text="${b.texto}"></p>
+
+        <th:block th:if="${b.grafico != null}" th:with="g=${b.grafico}">
+        <p style="margin:24px 0 14px; padding-top:20px; border-top:1px solid #f0eee9; font-size:13px; color:#6f6d76;">
+            <span th:text="${g.titulo}"></span>
+            <span th:if="${g.tipo == 'doble'}">&nbsp;&nbsp;<span style="color:#1a9c63;">&#9632;</span> ingresos &nbsp;<span style="color:#17161a;">&#9632;</span> gastos</span>
+        </p>
+
+        <!-- Donut -->
+        <table th:if="${g.tipo == 'donut'}" role="presentation" width="100%"><tr>
+            <td class="col col-donut" width="172" valign="middle" style="padding-right:26px;"><img th:src="'cid:' + ${g.cid}" width="160" height="160" alt="Gráfico circular con el reparto del gasto por categoría" style="display:inline-block; width:160px; height:160px; border:0;"></td>
+            <td class="col" valign="middle"><table role="presentation" width="100%">
+                <tr th:each="l : ${g.lineas}">
+                    <td width="18" style="padding:5px 0;"><div th:style="'width:9px; height:9px; border-radius:3px; font-size:0; background:' + ${l.color}">&nbsp;</div></td>
+                    <td style="padding:5px 0; font-size:14px; color:#17161a;" th:text="${l.nombre}"></td>
+                    <td align="right" style="padding:5px 0; font-size:14px; color:#17161a; white-space:nowrap;" th:text="${l.valor}"></td>
+                    <td align="right" width="44" style="padding:5px 0; font-size:13px; color:#a4a1aa; white-space:nowrap;" th:text="${l.detalle}"></td>
+                </tr>
+            </table></td>
+        </tr></table>
+
+        <!-- Ingresos y gastos por mes -->
+        <table th:if="${g.tipo == 'doble'}" role="presentation" width="100%"><tr>
+            <td th:each="x : ${g.barras}" align="center" valign="bottom">
+                <table role="presentation" align="center"><tr>
+                    <td valign="bottom" style="padding-right:4px;"><div th:style="'width:16px; height:' + ${x.alto} + 'px; border-radius:5px 5px 0 0; font-size:0; background:#1a9c63'">&nbsp;</div></td>
+                    <td valign="bottom"><div th:style="'width:16px; height:' + ${x.alto2} + 'px; border-radius:5px 5px 0 0; font-size:0; background:#17161a'">&nbsp;</div></td>
+                </tr></table>
+            </td>
+        </tr><tr>
+            <td th:each="x : ${g.barras}" align="center" th:style="'border-top:1px solid #e8e5df; padding-top:8px; font-size:12px; ' + (${x.actual} ? 'font-weight:700; color:#17161a' : 'color:#a4a1aa')" th:text="${x.etiqueta}"></td>
+        </tr></table>
+
+        <!-- Una serie por mes -->
+        <table th:if="${g.tipo == 'simple'}" role="presentation" width="100%"><tr>
+            <td th:each="x : ${g.barras}" align="center" valign="bottom">
+                <div th:style="'font-size:12px; padding-bottom:6px; white-space:nowrap; ' + (${x.actual} ? 'font-weight:700; color:#17161a' : 'color:#a4a1aa')" th:text="${x.valor}"></div>
+                <div th:style="'width:38px; max-width:80%; margin:0 auto; height:' + ${x.alto} + 'px; border-radius:7px 7px 0 0; font-size:0; background:' + ${x.color}">&nbsp;</div>
+            </td>
+        </tr><tr>
+            <td th:each="x : ${g.barras}" align="center" th:style="'border-top:1px solid #e8e5df; padding-top:8px; font-size:12px; ' + (${x.actual} ? 'font-weight:700; color:#17161a' : 'color:#a4a1aa')" th:text="${x.etiqueta}"></td>
+        </tr></table>
+
+        <!-- Días -->
+        <table th:if="${g.tipo == 'dias'}" role="presentation" width="100%"><tr>
+            <td th:each="x : ${g.barras}" valign="bottom" style="padding:0 1px;"><div th:style="'height:' + ${x.alto} + 'px; border-radius:3px; font-size:0; background:' + ${x.color}">&nbsp;</div></td>
+        </tr></table>
+        <p th:if="${!g.pie.isEmpty()}" style="margin:10px 0 0; font-size:13px; color:#a4a1aa;" th:text="${g.pie}"></p>
+
+        <!-- Barras de progreso -->
+        <th:block th:if="${g.tipo == 'progreso'}"><table th:each="l, i : ${g.lineas}" role="presentation" width="100%" th:style="${i.first} ? '' : 'margin-top:16px;'">
+            <tr>
+                <td style="padding-bottom:7px; font-size:14px; color:#17161a;" th:text="${l.nombre}"></td>
+                <td align="right" style="padding:0 0 7px 10px; font-size:13px; color:#6f6d76; white-space:nowrap;" th:text="${l.valor}"></td>
+            </tr>
+            <tr><td colspan="2" bgcolor="#efece6" style="background:#efece6; border-radius:99px; font-size:0; line-height:0;">
+                <div th:style="'width:' + ${l.pct} + '%; min-width:8px; height:8px; border-radius:99px; background:' + ${l.color}">&nbsp;</div>
+            </td></tr>
+        </table></th:block>
+        </th:block>
+    </td></tr>
+    </th:block>
+
+    <!-- Consejos -->
+    <tr><td height="14" style="font-size:0; line-height:14px;">&nbsp;</td></tr>
+    <tr><td class="tarjeta" bgcolor="#e4f2ea" style="background:#e4f2ea; border-radius:22px; padding:28px 32px;">
+        <h2 style="margin:0 0 4px; font-size:18px; font-weight:700; letter-spacing:-0.015em; color:#17161a;">Para el mes que viene</h2>
+        <table role="presentation" width="100%">
+            <tr th:each="c, i : ${r.consejos}">
+                <td width="30" valign="top" style="padding-top:16px; font-size:15px; font-weight:800; color:#1a9c63;" th:text="${i.count}"></td>
+                <td style="padding-top:16px;">
+                    <p style="margin:0; font-size:15px; line-height:1.4; font-weight:700; color:#17161a;" th:text="${c.titulo}"></p>
+                    <p style="margin:3px 0 0; font-size:15px; line-height:1.58; color:#4c5a52;" th:text="${c.texto}"></p>
+                </td>
+            </tr>
+        </table>
+    </td></tr>
+
+    <tr><td align="center" style="padding:30px 0 0;">
+        <a href="https://balancd.es" style="display:inline-block; background:#17161a; color:#ffffff; text-decoration:none; padding:14px 30px; border-radius:99px; font-size:15px; font-weight:700;">Abrir balanc*d</a>
+    </td></tr>
+    <tr><td align="center" style="padding:30px 24px 0; font-size:12px; line-height:1.6; color:#a4a1aa;">
+        Las cifras salen de tus movimientos; el texto lo escribe Claude, la IA de Anthropic, a la que se envían los datos del informe. Puede equivocarse y no es asesoramiento financiero. Si no quieres recibirlo, responde a quien administra balanc*d.
+    </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

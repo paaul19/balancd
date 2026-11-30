@@ -42,6 +42,8 @@ public class PerfilController {
     private EncryptedCuentaService encryptedCuentaService;
     @Autowired
     private PasskeyService passkeyService;
+    @Autowired
+    private com.balancdapp.service.ExcelExportService excelExportService;
 
     @GetMapping("/perfil")
     public String perfil(HttpSession session, Model model) {
@@ -105,6 +107,22 @@ public class PerfilController {
         session.setAttribute("user", user);
         redirectAttributes.addFlashAttribute("success", "Divisa preferida actualizada.");
         return "redirect:/ajustes";
+    }
+
+    @GetMapping("/perfil/exportar-excel")
+    public void exportarExcel(HttpSession session, HttpServletResponse response) throws java.io.IOException {
+        User user = (User) session.getAttribute("user");
+        if (user == null) {
+            response.sendRedirect("/login");
+            return;
+        }
+        // Se genera entero antes de tocar la respuesta: si falla, el usuario ve la página de error y no un archivo roto
+        byte[] libro = excelExportService.exportar(user);
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=\"balancd-" + LocalDate.now() + ".xlsx\"");
+        response.setHeader("Cache-Control", "no-store");
+        response.setContentLength(libro.length);
+        response.getOutputStream().write(libro);
     }
 
     @GetMapping("/perfil/exportar-csv")

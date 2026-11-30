@@ -871,3 +871,37 @@ SET @sql = (SELECT IF(
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+-- ============================================================
+-- Informe mensual con IA. Lo activa solo el administrador desde el panel (puerto 9093).
+-- ============================================================
+SET @sql = (SELECT IF(
+    (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'informe_ia') = 0,
+    'ALTER TABLE users ADD COLUMN informe_ia BOOLEAN NOT NULL DEFAULT FALSE;',
+    'SELECT "Columna informe_ia ya existe en users" as status;'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- Cola e historial. El panel de administración solo inserta filas PENDIENTE; el sitio principal
+-- (que es quien tiene la clave de cifrado) las procesa. El contenido va cifrado.
+CREATE TABLE IF NOT EXISTS informes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    anio INT NOT NULL,
+    mes INT NOT NULL,
+    origen VARCHAR(10) NOT NULL,
+    estado VARCHAR(12) NOT NULL DEFAULT 'PENDIENTE',
+    contenido_cifrado MEDIUMTEXT NULL,
+    modelo VARCHAR(60) NULL,
+    tokens_entrada BIGINT NOT NULL DEFAULT 0,
+    tokens_salida BIGINT NOT NULL DEFAULT 0,
+    coste_usd DECIMAL(10,5) NOT NULL DEFAULT 0,
+    cifras_dudosas INT NOT NULL DEFAULT 0,
+    error VARCHAR(500) NULL,
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    enviado DATETIME NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

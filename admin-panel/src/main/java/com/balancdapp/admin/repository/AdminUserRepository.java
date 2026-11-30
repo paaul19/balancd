@@ -24,4 +24,9 @@ public interface AdminUserRepository extends JpaRepository<AdminUserView, Long> 
     @Transactional
     @Query("UPDATE AdminUserView u SET u.baneado = :baneado WHERE u.id = :id")
     void setBaneado(@Param("id") Long id, @Param("baneado") boolean baneado);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE AdminUserView u SET u.informeIa = :activo WHERE u.id = :id")
+    void setInformeIa(@Param("id") Long id, @Param("activo") boolean activo);
 }

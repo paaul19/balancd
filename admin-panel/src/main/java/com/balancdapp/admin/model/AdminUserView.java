@@ -30,6 +30,10 @@ public class AdminUserView {
     @Column(name = "baneado", nullable = false)
     private boolean baneado;
 
+    @Column(name = "informe_ia", nullable = false)
+    private boolean informeIa;
+
+    public boolean isInformeIa() { return informeIa; }
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public String getEmail() { return email; }
