@@ -17,8 +17,9 @@ public class Objetivo {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /** Opcional: null = el objetivo se mide sobre el balance total (todas las cuentas). */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cuenta_id", nullable = false)
+    @JoinColumn(name = "cuenta_id")
     private Cuenta cuenta;
 
     @Column(nullable = false)

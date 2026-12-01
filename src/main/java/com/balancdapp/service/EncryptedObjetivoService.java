@@ -3,10 +3,8 @@ package com.balancdapp.service;
 import com.balancdapp.model.Cuenta;
 import com.balancdapp.model.Objetivo;
 import com.balancdapp.model.Movimiento;
-import com.balancdapp.model.Transferencia;
 import com.balancdapp.model.User;
 import com.balancdapp.repository.MovimientoRepository;
-import com.balancdapp.repository.TransferenciaRepository;
 import com.balancdapp.repository.ObjetivoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,9 +25,6 @@ public class EncryptedObjetivoService {
 
     @Autowired
     private MovimientoRepository movimientoRepository;
-
-    @Autowired
-    private TransferenciaRepository transferenciaRepository;
 
     @Autowired
     private DataEncryptionService encryptionService;
@@ -79,40 +74,36 @@ public class EncryptedObjetivoService {
                 .collect(Collectors.toList());
     }
 
-    /** Variación neta de la cuenta en un mes: ingresos - gastos +/- transferencias del mes. */
+    /**
+     * Ingresos - gastos del mes, en la cuenta del objetivo o en todas si no tiene. Las
+     * transferencias no cuentan: mover dinero entre cuentas propias no es ahorrar ni gastar.
+     */
     private double ahorradoEnMes(Objetivo o, YearMonth ym) {
-        Long cuentaId = o.getCuenta().getId();
+        Long cuentaId = o.getCuenta() == null ? null : o.getCuenta().getId();
         double neto = 0.0;
         for (Movimiento m : movimientoRepository.findByUserAndMesAsignadoAndAnioAsignado(o.getUser(), ym.getMonthValue(), ym.getYear())) {
-            if (m.getCuenta() == null || !m.getCuenta().getId().equals(cuentaId)) continue;
+            if (cuentaId != null && (m.getCuenta() == null || !m.getCuenta().getId().equals(cuentaId))) continue;
             Double c = encryptionService.decryptNumber(m.getCantidadCifrada());
             double v = c == null ? 0.0 : c;
             neto += m.isIngreso() ? v : -v;
         }
-        for (Transferencia t : transferenciaRepository.findByUser(o.getUser())) {
-            if (t.getFecha() == null || !YearMonth.from(t.getFecha()).equals(ym)) continue;
-            Double c = encryptionService.decryptNumber(t.getImporteCifrado());
-            double v = c == null ? 0.0 : c;
-            if (t.getCuentaOrigen().getId().equals(cuentaId)) neto -= v;
-            if (t.getCuentaDestino().getId().equals(cuentaId)) neto += v;
-        }
         return neto;
+    }
+
+    /** Balance total si no hay cuenta; si la hay, su saldo sin contar transferencias. */
+    private double acumulado(Objetivo o) {
+        if (o.getCuenta() == null) return encryptedCuentaService.getBalanceTotal(o.getUser());
+        return encryptedCuentaService.calcularSaldoActual(o.getCuenta(), movimientoRepository.findByCuenta(o.getCuenta()), List.of());
     }
 
     private ObjetivoDTO convertToDTO(Objetivo o, YearMonth mes) {
         ObjetivoDTO dto = new ObjetivoDTO();
         dto.setId(o.getId());
         dto.setNombre(o.getNombre());
-        dto.setCuentaId(o.getCuenta().getId());
-        dto.setCuentaNombre(o.getCuenta().getNombre());
+        dto.setCuentaId(o.getCuenta() == null ? null : o.getCuenta().getId());
+        dto.setCuentaNombre(o.getCuenta() == null ? "Balance total" : o.getCuenta().getNombre());
         double objetivo = getImporteObjetivo(o);
-        double saldoActual = o.isMensual()
-                ? ahorradoEnMes(o, mes)
-                : encryptedCuentaService.getCuentasByUser(o.getUser()).stream()
-                    .filter(c -> c.getId().equals(o.getCuenta().getId()))
-                    .findFirst()
-                    .map(EncryptedCuentaService.CuentaDTO::getSaldoActual)
-                    .orElse(0.0);
+        double saldoActual = o.isMensual() ? ahorradoEnMes(o, mes) : acumulado(o);
         dto.setMensual(o.isMensual());
         dto.setObjetivo(objetivo);
         dto.setSaldoActual(saldoActual);

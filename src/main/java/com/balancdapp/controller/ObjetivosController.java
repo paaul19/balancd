@@ -196,7 +196,7 @@ public class ObjetivosController {
     }
 
     @PostMapping("/objetivos/metas")
-    public String crearObjetivo(@RequestParam Long cuentaId,
+    public String crearObjetivo(@RequestParam(required = false) Long cuentaId,
                                 @RequestParam String nombre,
                                 @RequestParam String objetivo,
                                 @RequestParam(required = false) String fechaLimite,
@@ -207,7 +207,8 @@ public class ObjetivosController {
         if (user == null) return "redirect:/login";
 
         Cuenta cuenta = requireOwnedCuenta(cuentaId, user);
-        if (cuenta == null) {
+        // Sin cuenta = balance total; una cuenta indicada tiene que ser del usuario
+        if (cuentaId != null && cuenta == null) {
             redirectAttributes.addFlashAttribute("error", "Selecciona una cuenta válida.");
             return "redirect:/objetivos";
         }
@@ -228,7 +229,7 @@ public class ObjetivosController {
 
     @PostMapping("/objetivos/metas/{id}/editar")
     public String editarObjetivo(@PathVariable Long id,
-                                 @RequestParam Long cuentaId,
+                                 @RequestParam(required = false) Long cuentaId,
                                  @RequestParam String nombre,
                                  @RequestParam String objetivo,
                                  @RequestParam(required = false) String fechaLimite,
@@ -240,7 +241,7 @@ public class ObjetivosController {
 
         Objetivo o = requireOwnedObjetivo(id, user);
         Cuenta cuenta = requireOwnedCuenta(cuentaId, user);
-        if (o == null || cuenta == null) {
+        if (o == null || (cuentaId != null && cuenta == null)) {
             redirectAttributes.addFlashAttribute("error", "Objetivo o cuenta no válidos.");
             return "redirect:/objetivos";
         }

@@ -63,6 +63,8 @@ public class ApiAjustesController {
         return c;
     }
 
+    private Cuenta cuentaOpcional(Long id, User user) { return id == null ? null : cuentaDe(id, user); }
+
     // ---------- Objetivos y presupuestos ----------
     @GetMapping("/objetivos")
     public ResponseEntity<?> objetivos(HttpServletRequest req) {
@@ -131,7 +133,7 @@ public class ApiAjustesController {
         return run(req, user -> {
             if (str(p.get("nombre")).isEmpty()) throw new IllegalArgumentException("El objetivo necesita un nombre.");
             String f = str(p.get("fechaLimite"));
-            objetivoService.crearObjetivo(user, cuentaDe(lng(p.get("cuentaId")), user), str(p.get("nombre")), dbl(p.get("objetivo")), f.isEmpty() ? null : LocalDate.parse(f), Boolean.TRUE.equals(p.get("mensual")));
+            objetivoService.crearObjetivo(user, cuentaOpcional(lng(p.get("cuentaId")), user), str(p.get("nombre")), dbl(p.get("objetivo")), f.isEmpty() ? null : LocalDate.parse(f), Boolean.TRUE.equals(p.get("mensual")));
             return null;
         });
     }
@@ -140,7 +142,7 @@ public class ApiAjustesController {
     public ResponseEntity<?> editarMeta(@PathVariable Long id, @RequestBody Map<String, Object> p, HttpServletRequest req) {
         return run(req, user -> {
             String f = str(p.get("fechaLimite"));
-            objetivoService.actualizarObjetivo(objetivoDe(id, user), cuentaDe(lng(p.get("cuentaId")), user), str(p.get("nombre")), dbl(p.get("objetivo")), f.isEmpty() ? null : LocalDate.parse(f), Boolean.TRUE.equals(p.get("mensual")));
+            objetivoService.actualizarObjetivo(objetivoDe(id, user), cuentaOpcional(lng(p.get("cuentaId")), user), str(p.get("nombre")), dbl(p.get("objetivo")), f.isEmpty() ? null : LocalDate.parse(f), Boolean.TRUE.equals(p.get("mensual")));
             return null;
         });
     }

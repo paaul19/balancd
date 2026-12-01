@@ -79,12 +79,12 @@
             <!-- ===== Objetivos de ahorro ===== -->
             <div class="objetivos-section-header objetivos-section-header--metas">
                 <h1>Objetivos de ahorro</h1>
-                <button type="button" class="btn-nuevo" id="btnNuevoObjetivo" th:disabled="${#lists.isEmpty(cuentas)}">
+                <button type="button" class="btn-nuevo" id="btnNuevoObjetivo">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
                     Nuevo objetivo
                 </button>
             </div>
-            <p class="objetivos-section-sub">El progreso se calcula con el saldo real de la cuenta que elijas; en los objetivos mensuales, con lo que ahorras en la cuenta cada mes.</p>
+            <p class="objetivos-section-sub">El progreso se calcula con tu balance total o con la cuenta que elijas; en los mensuales, con lo que ahorras cada mes. Las transferencias entre cuentas no cuentan.</p>
 
             <ul class="metas-list" th:if="${!#lists.isEmpty(objetivos)}">
                 <li th:each="o : ${objetivos}" class="meta-card" th:classappend="${o.completado} ? 'completado'">
@@ -124,7 +124,7 @@
                 </li>
             </ul>
             <div th:if="${#lists.isEmpty(objetivos)}" class="objetivos-empty">
-                No tienes objetivos de ahorro. Crea uno para hacer seguimiento de una meta ligada a una de tus cuentas.
+                No tienes objetivos de ahorro. Crea uno para hacer seguimiento de una meta.
             </div>
         </div>
     </div>
@@ -182,8 +182,9 @@
                     <input type="text" id="objetivoNombre" name="nombre" maxlength="100" required placeholder="Ej. Viaje a Japón">
                 </div>
                 <div class="form-group">
-                    <label for="objetivoCuenta">Cuenta</label>
-                    <select id="objetivoCuenta" name="cuentaId" required>
+                    <label for="objetivoCuenta">Cuenta (opcional)</label>
+                    <select id="objetivoCuenta" name="cuentaId">
+                        <option value="">Todas (balance total)</option>
                         <option th:each="c : ${cuentas}" th:value="${c.id}" th:text="${c.nombre}"></option>
                     </select>
                 </div>

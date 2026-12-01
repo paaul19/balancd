@@ -905,3 +905,14 @@ CREATE TABLE IF NOT EXISTS informes (
     enviado DATETIME NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- La cuenta de un objetivo pasa a ser opcional: sin cuenta se mide sobre el balance total
+SET @sql = (SELECT IF(
+    (SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'objetivos' AND COLUMN_NAME = 'cuenta_id') = 'NO',
+    'ALTER TABLE objetivos MODIFY COLUMN cuenta_id BIGINT NULL;',
+    'SELECT "cuenta_id ya es nullable en objetivos" as status;'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
