@@ -44,6 +44,25 @@ public class AuthRestController {
     }
 
     /**
+     * Renueva el JWT de la app (Android/iOS) antes de que caduque, para que la sesión y la captura
+     * automática de pagos no se corten a los 7 días. Solo con un JWT normal del login vigente: un
+     * token de API no puede usarse para emitir JWT de sesión.
+     */
+    @PostMapping("/token/renovar")
+    public ResponseEntity<?> renovarToken(jakarta.servlet.http.HttpServletRequest request) {
+        String h = request.getHeader("Authorization");
+        io.jsonwebtoken.Claims c = (h != null && h.startsWith("Bearer ")) ? jwtService.validateToken(h.substring(7)) : null;
+        if (c == null || JwtService.isApiToken(c) || !(c.get("id") instanceof Number id)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Token no proporcionado o inválido"));
+        }
+        User user = userService.getUserById(id.longValue()).orElse(null);
+        if (user == null || user.isBaneado() || !user.isVerified()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Token no proporcionado o inválido"));
+        }
+        return ResponseEntity.ok(Map.of("token", jwtService.generateToken(user)));
+    }
+
+    /**
      * Sign in with Apple (app iOS). Recibe el identity token de Apple y el nonce en claro con el que se pidió;
      * responde igual que /api/login. Crea la cuenta (ya verificada) o la vincula si el correo verificado coincide.
      */

@@ -32,6 +32,7 @@ public class ApiAjustesController {
     @Autowired private SubcategoriaRepository subcategoriaRepository;
     @Autowired private CategoriaService categoriaService;
     @Autowired private AppLockService appLockService;
+    @Autowired private ExcelExportService excelExportService;
 
     private User auth(HttpServletRequest request) {
         String h = request.getHeader("Authorization");
@@ -253,6 +254,23 @@ public class ApiAjustesController {
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Token no proporcionado o inválido"));
         userRepository.incrementApiTokenVersion(user.getId());
         return ResponseEntity.ok(Map.of("success", true));
+    }
+
+    // ---------- Exportar a Excel (igual que /perfil/exportar-excel de la web) ----------
+    @GetMapping("/exportar-excel")
+    public ResponseEntity<?> exportarExcel(HttpServletRequest req) {
+        User user = auth(req);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Token no proporcionado o inválido"));
+        try {
+            byte[] libro = excelExportService.exportar(user);
+            return ResponseEntity.ok()
+                    .header("Content-Disposition", "attachment; filename=\"balancd-" + LocalDate.now() + ".xlsx\"")
+                    .header("Cache-Control", "no-store")
+                    .contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(libro);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "No se pudo generar el Excel."));
+        }
     }
 
     // ---------- Recuperar contraseña (público, igual que POST /forgot-password de la web) ----------
