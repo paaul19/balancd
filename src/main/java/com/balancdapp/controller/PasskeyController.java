@@ -220,7 +220,8 @@ public class PasskeyController {
     private static String consumeNext(HttpSession session) {
         Object next = session.getAttribute(AppLockFilter.SESSION_NEXT);
         session.removeAttribute(AppLockFilter.SESSION_NEXT);
-        if (next instanceof String s && s.startsWith("/") && !s.startsWith("//")) {
+        // "/" solo redirige a /movimientos y gastaría el flag de "recién desbloqueado" (app-lock.js).
+        if (next instanceof String s && s.startsWith("/") && !s.startsWith("//") && !s.equals("/")) {
             return s;
         }
         return "/movimientos";

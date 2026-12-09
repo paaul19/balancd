@@ -66,7 +66,10 @@ public class AppLockFilter extends OncePerRequestFilter {
         request.setAttribute("appLockActivo", true);
         request.setAttribute("appLockIdleMinutes", appLockService.getIdleMinutes());
         String accept = request.getHeader("Accept");
-        if ("GET".equals(request.getMethod()) && accept != null && accept.contains("text/html")) {
+        String currentPath = request.getRequestURI().substring(request.getContextPath().length());
+        // "/" solo redirige: no debe consumir el flag, que es para la primera página que se muestra.
+        if ("GET".equals(request.getMethod()) && accept != null && accept.contains("text/html")
+                && !currentPath.equals("/")) {
             request.setAttribute("appLockRecienDesbloqueado", appLockService.consumeFresh(session));
         }
         filterChain.doFilter(request, response);
