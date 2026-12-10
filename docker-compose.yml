@@ -44,6 +44,9 @@ services:
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-balancd.es}
       # App de Android: huellas SHA-256 del certificado de firma (separadas por comas). Sin ellas las passkeys no funcionan desde la APK.
       WEBAUTHN_ANDROID_CERTS: ${WEBAUTHN_ANDROID_CERTS:-}
+    volumes:
+      # Actualizaciones de la app de Android: version.json + balancd.apk (ver android/publicar-version.sh)
+      - ./updates:/app/updates:ro
 
   admin:
     build: ./admin-panel

@@ -45,6 +45,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("/api/auth/apple", "POST", 20, 5 * 60 * 1000),
             new Rule("/api/passkey/login", "POST", 10, 5 * 60 * 1000),
             new Rule("/api/passkey/login/opciones", "POST", 30, 5 * 60 * 1000),
+            // Descarga de la APK (unos MB): de sobra para actualizar, no para descargarla en bucle.
+            new Rule("/api/app/android/apk", "GET", 10, 15 * 60 * 1000),
     };
 
     private final Map<String, ConcurrentLinkedDeque<Long>> hits = new ConcurrentHashMap<>();
