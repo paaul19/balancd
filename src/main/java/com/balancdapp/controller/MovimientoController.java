@@ -267,6 +267,58 @@ public class MovimientoController {
         return "redirect:/movimientos";
     }
 
+    /** Gastos sin categoría (de todos los meses), para categorizarlos de una vez. */
+    @GetMapping("/movimientos/sin-categorizar")
+    public String sinCategorizar(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        if (user == null) {
+            return "redirect:/login";
+        }
+        List<EncryptedMovimientoService.MovimientoDTO> sin = encryptedMovimientoService.getMovimientosByUserId(user.getId()).stream()
+                .filter(m -> !m.isIngreso() && m.getCategoriaId() == null)
+                .sorted((a, b) -> {
+                    int c = b.getFecha().compareTo(a.getFecha());
+                    return c != 0 ? c : Long.compare(b.getId(), a.getId());
+                })
+                .toList();
+        model.addAttribute("movimientos", sin);
+        model.addAttribute("categoriasGasto", categoriaService.getArbolVisibleParaUsuario(user, TipoCategoria.EXPENSE));
+        return "movimientos/sin-categorizar";
+    }
+
+    /** Asigna categoría (y subcategoría) a un gasto sin tocar el resto de sus datos. */
+    @PostMapping("/movimientos/sin-categorizar/{id}")
+    public String categorizar(@PathVariable Long id,
+                              @RequestParam("categoria") String categoria,
+                              HttpSession session) {
+        User user = (User) session.getAttribute("user");
+        if (user == null) {
+            return "redirect:/login";
+        }
+        Movimiento movimiento = movimientoService.getMovimientoById(id);
+        if (movimiento == null || !movimiento.getUser().getId().equals(user.getId())) {
+            return "redirect:/movimientos/sin-categorizar";
+        }
+        Long categoriaId;
+        Long subcategoriaId = null;
+        try {
+            String[] partes = categoria.split(":");
+            categoriaId = Long.parseLong(partes[0]);
+            if (partes.length > 1) subcategoriaId = Long.parseLong(partes[1]);
+        } catch (NumberFormatException e) {
+            return "redirect:/movimientos/sin-categorizar";
+        }
+        EncryptedMovimientoService.MovimientoDTO dto = encryptedMovimientoService.getMovimientosByUserId(user.getId()).stream()
+                .filter(m -> m.getId().equals(id)).findFirst().orElse(null);
+        if (dto != null && !dto.isIngreso()) {
+            encryptedMovimientoService.updateMovimiento(movimiento, movimiento.getCuenta(), dto.getCantidad(),
+                    dto.getAsunto() != null ? dto.getAsunto() : "", false, dto.getFecha(), categoriaId, subcategoriaId);
+            User actualizado = userService.getUserById(user.getId()).orElse(user);
+            session.setAttribute("user", actualizado);
+        }
+        return "redirect:/movimientos/sin-categorizar";
+    }
+
     @PostMapping("/movimientos/crear-mes")
     public String crearMesManual(@RequestParam int referenciaMes,
                                  @RequestParam int referenciaAnio,

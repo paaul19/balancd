@@ -1232,6 +1232,11 @@ input[type="number"] {
   color: var(--text-primary);
 }
 .insight-text .js-money { font-weight: 700; font-variant-numeric: tabular-nums; }
+.insight.has-link { position: relative; }
+.insight-link { color: var(--insight-color); font-weight: 700; text-decoration: none; white-space: nowrap; }
+/* el enlace cubre todo el aviso para que se pueda pulsar en cualquier parte */
+.insight-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.insight.has-link .insight-close { position: relative; z-index: 1; }
 .insight-close {
   flex: 0 0 auto;
   width: 30px;

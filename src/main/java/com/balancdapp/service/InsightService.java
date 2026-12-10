@@ -67,19 +67,25 @@ public class InsightService {
 
     public static class Insight {
         private final String clave;
-        private final String tipo;       // proyeccion | cobro | presupuesto | atipico | ingresos
+        private final String tipo;       // proyeccion | cobro | presupuesto | atipico | ingresos | categorizar
         private final String severidad;  // info | positivo | aviso | importante
         private final int prioridad;
         private final List<Parte> partes;
         private final String validoHasta; // yyyy-MM-dd: hasta cuándo sigue siendo relevante (para descartarlo)
+        private final String enlace;      // ruta a la que lleva el aviso al pulsarlo (null = no es pulsable)
 
         Insight(String clave, String tipo, String severidad, int prioridad, List<Parte> partes, LocalDate validoHasta) {
+            this(clave, tipo, severidad, prioridad, partes, validoHasta, null);
+        }
+
+        Insight(String clave, String tipo, String severidad, int prioridad, List<Parte> partes, LocalDate validoHasta, String enlace) {
             this.clave = clave;
             this.tipo = tipo;
             this.severidad = severidad;
             this.prioridad = prioridad;
             this.partes = partes;
             this.validoHasta = validoHasta.toString();
+            this.enlace = enlace;
         }
 
         public String getClave() { return clave; }
@@ -88,6 +94,7 @@ public class InsightService {
         public int getPrioridad() { return prioridad; }
         public List<Parte> getPartes() { return partes; }
         public String getValidoHasta() { return validoHasta; }
+        public String getEnlace() { return enlace; }
 
         /** Texto plano (para la API / apps). */
         public String getTexto() {
@@ -134,6 +141,7 @@ public class InsightService {
             reglaProyeccionCierre(out, movimientos, recurrentes, hoy, ym, fmt);
             reglaGastoAtipico(out, movimientos, ym, fmt);
             reglaIngresos(out, movimientos, hoy, ym, fmt);
+            reglaSinCategorizar(out, movimientos, ym, fmt);
         } catch (Exception e) {
             // Los consejos son accesorios: un fallo aquí nunca debe romper el home.
             return List.of();
@@ -328,6 +336,15 @@ public class InsightService {
             Texto t = new Texto(fmt).t("Aún no has registrado ingresos este mes; lo habitual son unos ").m(media).t(".");
             out.add(new Insight("sin-ingresos-" + ym, "ingresos", "aviso", 55, t.build(), finMes));
         }
+    }
+
+    /** Gastos (de cualquier mes) sin categoría: el aviso lleva a la página donde categorizarlos. */
+    private void reglaSinCategorizar(List<Insight> out, List<MovimientoDTO> movs, YearMonth ym, MoneyFormatter fmt) {
+        long sin = movs.stream().filter(m -> !m.isIngreso() && m.getCategoriaId() == null).count();
+        if (sin == 0) return;
+        Texto t = new Texto(fmt).t(sin == 1 ? "Tienes 1 gasto sin categorizar." : "Tienes " + sin + " gastos sin categorizar.");
+        out.add(new Insight("sin-categorizar-" + ym, "categorizar", "aviso", 65, t.build(), ym.atEndOfMonth(),
+                "/movimientos/sin-categorizar"));
     }
 
     // ------------------------------------------------------------------ utilidades

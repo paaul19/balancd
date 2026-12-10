@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gastos sin categorizar</title>
+    <th:block th:replace="~{fragments/pwa-meta :: meta}"></th:block>
+
+    <style th:replace="~{fragments/theme-switcher :: theme-styles}"></style>
+    <style th:replace="~{fragments/header :: header-styles}"></style>
+    <link rel="stylesheet" href="/css/grouped.css">
+    <link rel="stylesheet" href="/css/recurrentes.css">
+    <link rel="stylesheet" href="/css/sin-categorizar.css">
+    <script src="/js/spring.js"></script>
+    <script src="/js/footer-modals.js"></script>
+
+    <style th:replace="~{fragments/footer :: footer-styles}"></style>
+    <script th:replace="~{fragments/theme-switcher :: theme-script-immediate}"></script>
+    <script th:replace="~{fragments/theme-switcher :: theme-script}"></script>
+    <script src="/js/sin-categorizar.js" defer></script>
+</head>
+<body style="display:flex; flex-direction:column; min-height:100vh; margin:0; padding:0;">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <div class="main-content">
+        <div class="container">
+            <h1 class="group-title sc-title">Gastos sin categorizar</h1>
+
+            <div th:if="${#lists.isEmpty(movimientos)}" class="empty-state">
+                <h3>Todo categorizado</h3>
+                <p>No tienes gastos sin categoría.</p>
+                <a href="/movimientos" class="btn">Volver a movimientos</a>
+            </div>
+
+            <ul class="group" th:if="${!#lists.isEmpty(movimientos)}">
+                <li class="group-row sc-row" th:each="m : ${movimientos}">
+                    <button type="button" class="sc-card"
+                            th:data-id="${m.id}"
+                            th:data-asunto="${m.asunto != null and !#strings.isEmpty(m.asunto) ? m.asunto : 'Sin asunto'}">
+                        <span class="sc-info">
+                            <span class="sc-asunto" th:text="${m.asunto != null and !#strings.isEmpty(m.asunto) ? m.asunto : 'Sin asunto'}">Asunto</span>
+                            <span class="sc-sub">
+                                <span th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy')}"></span>
+                                <th:block th:if="${m.cuentaNombre != null}"> · <span th:text="${m.cuentaNombre}"></span></th:block>
+                            </span>
+                        </span>
+                        <span class="sc-importe cantidad-gasto">-<span class="js-money" th:text="${moneyFormatter.format(m.cantidad)}"></span></span>
+                        <svg class="sc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Modal: primero la categoría y, si tiene, después la subcategoría -->
+        <div id="scModal" class="sc-modal" aria-hidden="true">
+            <div class="sc-modal-box" role="dialog" aria-modal="true" aria-labelledby="scModalTitulo">
+                <div class="sc-modal-head">
+                    <button type="button" class="sc-back" id="scBack" aria-label="Volver" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <div class="sc-modal-heading">
+                        <h3 class="sc-modal-title" id="scModalTitulo">Elige una categoría</h3>
+                        <p class="sc-modal-asunto" id="scModalAsunto"></p>
+                    </div>
+                    <button type="button" class="sc-close" id="scClose" aria-label="Cerrar">&times;</button>
+                </div>
+
+                <div class="sc-step" id="scStepCats">
+                    <button type="button" class="sc-option" th:each="c : ${categoriasGasto}"
+                            th:data-cat-id="${c.id}" th:data-cat-nombre="${c.nombre}"
+                            th:data-tiene-subs="${!#lists.isEmpty(c.subcategorias)}">
+                        <span class="sc-option-icon" th:insert="~{fragments/category-icons :: icon(${c.icono})}"></span>
+                        <span class="sc-option-nombre" th:text="${c.nombre}"></span>
+                        <svg th:if="${!#lists.isEmpty(c.subcategorias)}" class="sc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </div>
+
+                <div class="sc-step" id="scStepSubs" hidden>
+                    <th:block th:each="c : ${categoriasGasto}">
+                        <div class="sc-subs" th:if="${!#lists.isEmpty(c.subcategorias)}" th:data-cat-id="${c.id}" hidden>
+                            <button type="button" class="sc-option sc-option-sin" th:data-cat-id="${c.id}">
+                                <span class="sc-option-nombre">Sin subcategoría</span>
+                            </button>
+                            <button type="button" class="sc-option" th:each="s : ${c.subcategorias}"
+                                    th:data-cat-id="${c.id}" th:data-sub-id="${s.id}">
+                                <span class="sc-option-nombre" th:text="${s.nombre}"></span>
+                            </button>
+                        </div>
+                    </th:block>
+                </div>
+
+                <form id="scForm" method="post" th:action="@{/movimientos/sin-categorizar/0}">
+                    <input type="hidden" name="categoria" id="scCategoria">
+                </form>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

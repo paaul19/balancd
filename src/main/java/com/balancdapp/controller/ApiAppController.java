@@ -72,7 +72,8 @@ public class ApiAppController {
                 "tipo", i.getTipo(),
                 "severidad", i.getSeveridad(),
                 "texto", i.getTexto(),
-                "validoHasta", i.getValidoHasta()
+                "validoHasta", i.getValidoHasta(),
+                "enlace", i.getEnlace() == null ? "" : i.getEnlace()
         )).toList());
     }
 
